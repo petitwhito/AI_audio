@@ -1,7 +1,7 @@
 import wave
 import sys
-import json
 from vosk import Model, KaldiRecognizer, SetLogLevel
+from transcription import transcrire
 from pydub import AudioSegment
 import os
 from llama_index.llms.ollama import Ollama
@@ -33,14 +33,9 @@ rec.SetPartialWords(True)
 
 # On créer le fichier transcripte et on y écrit ce que le modèle nous renvoie comme résultat
 with open("result/transcription.txt", "w", encoding='utf-8') as transcription_file:
-    while True:
-        data = wf.readframes(4000)
-        if len(data) == 0:
-            break
-        if rec.AcceptWaveform(data):
-            result_json = json.loads(rec.Result())
-            transcription = result_json["text"] + "\n"
-            transcription_file.write(transcription)
+    # transcrire() appelle aussi rec.FinalResult() en fin de flux : sans ça,
+    # le dernier segment (audio sans silence final) était perdu.
+    transcrire(wf, rec, transcription_file)
 
 # On récupère l'ensemble du transcript pour le prompt
 file_path = "result/transcription.txt"
