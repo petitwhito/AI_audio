@@ -6,20 +6,24 @@ from pydub import AudioSegment
 import os
 from llama_index.llms.ollama import Ollama
 from pydub import AudioSegment
+from audio_prep import preparer_audio
 
 # Exécute le projet sur GPU plutôt que CPU
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 
-# Transformer le fichier en bon format mono PCM
-sound = AudioSegment.from_wav(sys.argv[1])
-sound = sound.set_channels(1)
-sound.export(sys.argv[1], format="wav")
+if len(sys.argv) != 2:
+    print("Usage : python3 main.py [path du fichier audio]")
+    sys.exit(2)
+
+# Transformer le fichier en bon format mono PCM 16 kHz 16 bits, dans un
+# fichier temporaire : l'original (wav, mp3...) n'est jamais écrasé.
+chemin_prepare = preparer_audio(sys.argv[1], AudioSegment)
 
 # Obtenir les logs du modèle vost
 SetLogLevel(0)
 
 # Parametrage
-wf = wave.open(sys.argv[1], "rb")
+wf = wave.open(chemin_prepare, "rb")
 if wf.getnchannels() != 1 or wf.getsampwidth() != 2 or wf.getcomptype() != "NONE":
     print("Audio file must be WAV format mono PCM.")
     sys.exit(1)
